@@ -50,11 +50,14 @@ Options:
 Usage:
 
 ```bash
-# Lowercase latin alphabet — abcdefghijklmnopqrstuvwxyz
+# Lowercase latin alphabet - abcdefghijklmnopqrstuvwxyz
 brute-force-generator -a abcdefghijklmnopqrstuvwxyz -l 5 > latin-5.dic
 
 # Generate infinity wordlist (may take some time 😈)
 brute-force-generator -a abcdefghijklmnopqrstuvwxyz -l Infinity
+
+# Output is streamed with constant memory, so it is safe to cut it short
+brute-force-generator -a abcdefghijklmnopqrstuvwxyz -l Infinity | head -3
 ```
 
 ## Related

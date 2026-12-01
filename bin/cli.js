@@ -59,16 +59,33 @@ const a = argv.a.split('');
 const l = Number(argv.l);
 
 // `-l abc` -> NaN, `-l -1` -> negative: both would silently produce nothing.
-if (!Number.isInteger(l) || l < 1) {
-    console.error(`Invalid length: "${argv.l}". Expected a positive integer.`);
+// `-l Infinity` is allowed on purpose: it streams an endless wordlist.
+if (l !== Infinity && (!Number.isInteger(l) || l < 1)) {
+    console.error(`Invalid length: "${argv.l}". Expected a positive integer or Infinity.`);
     process.exit(1);
 }
 
 const { generate } = require('../dist/index');
 
-(function main() {
-    const gen = generate(a, l);
-    for (let record of gen) {
-        console.log(record);
+// Batch records into chunks and wait for 'drain' whenever stdout is full.
+// A plain synchronous `console.log` loop never yields to the event loop, so
+// on async pipes (macOS) every line piles up in memory until the heap blows,
+// and the EPIPE handler above never gets a chance to run.
+const CHUNK_SIZE = 64 * 1024;
+
+function waitForDrain(stream) {
+    return new Promise((resolve) => stream.once('drain', resolve));
+}
+
+(async function main() {
+    const out = process.stdout;
+    let chunk = '';
+    for (const record of generate(a, l)) {
+        chunk += record + '\n';
+        if (chunk.length >= CHUNK_SIZE) {
+            if (!out.write(chunk)) await waitForDrain(out);
+            chunk = '';
+        }
     }
+    if (chunk) out.write(chunk);
 })();
